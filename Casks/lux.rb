@@ -1,6 +1,6 @@
 cask "lux" do
-  version "1.5.13"
-  sha256 "2c88209d8d3aba44f70f870264649733658f97f472627069b45aba0a7a0a9633"
+  version "1.5.15"
+  sha256 "9924f6aeca526adcd34f30d6afcbc962f486e2744c6a87c67839b17dbd7dba93"
 
   url "https://github.com/lcajigasm/lux/releases/download/v#{version}/lux-macos-universal.dmg"
   name "Lux"
