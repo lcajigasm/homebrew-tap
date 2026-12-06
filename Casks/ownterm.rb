@@ -1,6 +1,6 @@
 cask "ownterm" do
-  version "0.11.0"
-  sha256 "76765586f422e68645bc4b49b35cdc97d7576f5aecc418c4626be58703a68b54"
+  version "0.12.0"
+  sha256 "a85554997c010bdf7169116988e36ee42c88e20972f7c5b8b76d1a2e711a843a"
 
   url "https://github.com/lcajigasm/ownterm/releases/download/v#{version}/ownterm-macos-universal.dmg"
   name "OwnTerm"
@@ -29,15 +29,4 @@ cask "ownterm" do
   app "OwnTerm.app"
 
   zap trash: "~/.ownterm"
-
-  caveats <<~EOS
-    OwnTerm is not notarized, so Gatekeeper quarantines the app.
-    Clear the quarantine attribute after install:
-
-      xattr -dr com.apple.quarantine "/Applications/OwnTerm.app"
-
-    Or install without quarantine:
-
-      brew install --cask --no-quarantine lcajigasm/tap/ownterm
-  EOS
 end
