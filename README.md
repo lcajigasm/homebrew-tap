@@ -32,37 +32,22 @@ brew install --cask lcajigasm/tap/lux
 
 `lcajigasm/homebrew-omega` is an older tap and still points at omega 0.5.0. It is not updated from this repository. Install omega from `lcajigasm/tap`.
 
-## lux and quarantine
+## Signed apps
 
-`Lux.app` inside `lux-macos-universal.dmg` is a universal binary (Apple Silicon and Intel). The signature is ad-hoc. There is no Apple Developer ID and the app is not notarized, so Gatekeeper quarantines it.
+`Lux.app`, `OwnTerm.app` and `Omega.app` are signed with a Developer ID and notarized by Apple, so macOS opens them after `brew install --cask` with nothing else to do. CI installs each cask and fails when Gatekeeper does not accept the app.
 
-After install:
+## lux
 
-```bash
-xattr -dr com.apple.quarantine /Applications/Lux.app
-```
-
-Or skip quarantine at install time:
-
-```bash
-brew install --cask --no-quarantine lcajigasm/tap/lux
-```
+`Lux.app` inside `lux-macos-universal.dmg` is a universal binary (Apple Silicon and Intel).
 
 `brew uninstall --cask lux` leaves `~/.config/lux`. `brew uninstall --zap --cask lux` removes it.
 
 ## ownterm
 
-The current release publishes `ownterm-macos-universal.dmg`, so the tap ships `Casks/ownterm.rb` and installs `OwnTerm.app`. The app is not notarized. Configuration stays in `~/.ownterm`.
+The current release publishes `ownterm-macos-universal.dmg`, so the tap ships `Casks/ownterm.rb` and installs `OwnTerm.app`. Configuration stays in `~/.ownterm`.
 
 ```bash
 brew install --cask lcajigasm/tap/ownterm
-xattr -dr com.apple.quarantine /Applications/OwnTerm.app
-```
-
-Or skip quarantine at install time:
-
-```bash
-brew install --cask --no-quarantine lcajigasm/tap/ownterm
 ```
 
 If a release has no disk image, `script/update_tap.py` deletes the cask and writes `Formula/ownterm.rb` from the macOS tarballs. When a disk image is present, the asset is chosen in this order: `ownterm-macos-universal.dmg`, `OwnTerm.dmg`, `ownterm.dmg`, otherwise the only `*.dmg`. Several disk images and none of those three names make the ownterm update fail instead of guessing. That failure does not block lux or omega.

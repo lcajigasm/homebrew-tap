@@ -332,17 +332,6 @@ def render_lux(version: str, sha: str) -> str:
     "~/.config/lux",
     "~/Library/Saved Application State/dev.lux.editor.savedState",
   ]
-
-  caveats <<~EOS
-    Lux is ad-hoc signed and is not notarized, so Gatekeeper quarantines the app.
-    Clear the quarantine attribute after install:
-
-      xattr -dr com.apple.quarantine /Applications/Lux.app
-
-    Or install without quarantine:
-
-      brew install --cask --no-quarantine lcajigasm/tap/lux
-  EOS
 end
 """
 
@@ -369,11 +358,6 @@ cask "omega-app" do
   # command too (brew install lcajigasm/tap/omega), which shares them.
 
   caveats <<~EOS
-    Omega.app is ad-hoc signed and is not notarized, so Gatekeeper
-    quarantines it. Clear the quarantine attribute after install:
-
-      xattr -dr com.apple.quarantine /Applications/Omega.app
-
     The app and the omega command share their configuration and API keys.
     The command is a separate formula:
 
@@ -493,17 +477,6 @@ def render_ownterm_cask(version: str, sha: str, filename: str, app: str) -> str:
   app "{app}"
 
   zap trash: "~/.ownterm"
-
-  caveats <<~EOS
-    OwnTerm is not notarized, so Gatekeeper quarantines the app.
-    Clear the quarantine attribute after install:
-
-      xattr -dr com.apple.quarantine "/Applications/{app}"
-
-    Or install without quarantine:
-
-      brew install --cask --no-quarantine lcajigasm/tap/ownterm
-  EOS
 end
 """
 
