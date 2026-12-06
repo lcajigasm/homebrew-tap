@@ -169,3 +169,10 @@ jobs:
             exit 1
           fi
           echo "omega-app version: $omega_app_version"
+
+          echo "===== Gatekeeper accepts the three apps ====="
+          # Signed with a Developer ID and notarized: an unsigned or
+          # rejected release fails here instead of reaching users.
+          for bundle in "$ownterm_app" "$app" "$omega_app"; do
+            spctl --assess --type execute -vv "$bundle"
+          done
