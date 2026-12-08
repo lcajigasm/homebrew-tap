@@ -196,7 +196,20 @@ def sha256_of(release: dict, name: str, sums: dict[str, str]) -> str:
 
 def download_asset(release: dict, name: str, dest: Path) -> None:
     asset = assets_by_name(release)[name]
-    dest.write_bytes(fetch(asset["browser_download_url"]))
+    url = asset["browser_download_url"]
+    headers = {"User-Agent": USER_AGENT}
+    last_exc: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=180) as response, dest.open("wb") as out:
+                shutil.copyfileobj(response, out, length=1024 * 1024)
+            return
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < 3:
+                print(f"Download attempt {attempt} failed for {name}: {exc}; retrying...", file=sys.stderr)
+    raise UpdateError(f"failed to download {name} after 3 attempts: {last_exc}") from last_exc
 
 
 def ruby_url(repo: str, filename: str, version: str, *, interpolate: bool) -> str:
@@ -512,13 +525,65 @@ def choose_tarball(names: list[str], exact: str, markers: tuple[str, ...]) -> st
     raise UpdateError(f"expected one ownterm tarball like {exact}, found {matches or names}")
 
 
-def verify_lux_app(release: dict) -> None:
+VERIFY_DMG_SCRIPT = Path(__file__).resolve().parent / "verify_dmg_gatekeeper.py"
+
+
+def verify_dmg_gatekeeper(
+    dmg: Path,
+    expected_app: str | None = None,
+    *,
+    require_app_staple: bool = True,
+) -> list[str]:
+    """Verify Developer ID signing, Apple notarization, stapling, and Gatekeeper.
+
+    Must run on macOS. Fails closed on any other OS or on any unsigned,
+    ad-hoc, unnotarized, unstapled, or Gatekeeper-rejected disk image / app.
+    """
+    if sys.platform != "darwin":
+        raise UpdateError(
+            f"cannot verify macOS signing, notarization, and Gatekeeper for {dmg.name} "
+            f"on {sys.platform}; run update_tap.py on macOS"
+        )
+    cmd = [sys.executable, str(VERIFY_DMG_SCRIPT), "--dmg", str(dmg)]
+    if expected_app:
+        cmd.extend(["--app", expected_app])
+    cmd.append("--require-app-staple" if require_app_staple else "--allow-online-notarization")
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        tail = "\n".join(detail.splitlines()[-12:]) if detail else "verification failed"
+        raise UpdateError(f"Gatekeeper/notarization check failed for {dmg.name}:\n{tail}")
+    for line in proc.stdout.splitlines():
+        if line.startswith("VERIFIED_APPS="):
+            apps = line[len("VERIFIED_APPS=") :].strip().split()
+            if apps:
+                return apps
+    if expected_app:
+        return [expected_app]
+    raise UpdateError(f"verifier did not report verified .app bundles for {dmg.name}")
+
+
+def verify_release_dmg(
+    release: dict,
+    asset_name: str,
+    expected_sha: str,
+    expected_app: str | None = None,
+    *,
+    require_app_staple: bool = True,
+) -> list[str]:
     with tempfile.TemporaryDirectory() as tmp:
-        dmg = Path(tmp) / LUX_DMG
-        download_asset(release, LUX_DMG, dmg)
-        apps = top_level_apps(dmg)
-    if LUX_APP not in apps:
-        raise UpdateError(f"{LUX_DMG} does not contain {LUX_APP} (found {apps})")
+        dmg = Path(tmp) / asset_name
+        download_asset(release, asset_name, dmg)
+        actual_sha = hashlib.sha256(dmg.read_bytes()).hexdigest()
+        if actual_sha != expected_sha:
+            raise UpdateError(
+                f"downloaded {asset_name} sha256 mismatch: {actual_sha} != {expected_sha}"
+            )
+        return verify_dmg_gatekeeper(
+            dmg,
+            expected_app=expected_app,
+            require_app_staple=require_app_staple,
+        )
 
 
 def update_lux(release: dict, sums: dict[str, str]) -> bool:
@@ -532,7 +597,7 @@ def update_lux(release: dict, sums: dict[str, str]) -> bool:
         and LUX_DMG.replace(version, "#{version}") in current
     )
     if not same:
-        verify_lux_app(release)
+        verify_release_dmg(release, LUX_DMG, sha, expected_app=LUX_APP, require_app_staple=True)
     return write_if_changed(path, render_lux(version, sha))
 
 
@@ -549,11 +614,26 @@ def update_omega(release: dict, sums: dict[str, str]) -> bool:
 
 
 def update_omega_app(release: dict, sums: dict[str, str]) -> bool:
-    """The desktop app's cask. The image is not opened: omega's release
-    workflow builds Omega.app into it, and SHA256SUMS carries its hash."""
+    """The desktop app's cask. Verifies Developer ID signing, DMG notarization,
+    and Gatekeeper acceptance whenever a new release arrives."""
     version = version_of(release)
     sha = sha256_of(release, OMEGA_DMG, sums)
-    return write_if_changed(ROOT / "Casks" / "omega-app.rb", render_omega_app(version, sha))
+    path = ROOT / "Casks" / "omega-app.rb"
+    current = path.read_text() if path.is_file() else ""
+    same = (
+        cask_field(current, "version") == version
+        and cask_field(current, "sha256") == sha
+        and OMEGA_DMG.replace(version, "#{version}") in current
+    )
+    if not same:
+        verify_release_dmg(
+            release,
+            OMEGA_DMG,
+            sha,
+            expected_app="Omega.app",
+            require_app_staple=False,
+        )
+    return write_if_changed(path, render_omega_app(version, sha))
 
 
 def ownterm_cask_is_current(version: str, sha: str, filename: str) -> str | None:
@@ -582,10 +662,7 @@ def update_ownterm(release: dict, sums: dict[str, str]) -> bool:
         sha = sha256_of(release, dmg_name, sums)
         app = ownterm_cask_is_current(version, sha, dmg_name)
         if app is None:
-            with tempfile.TemporaryDirectory() as tmp:
-                dmg = Path(tmp) / dmg_name
-                download_asset(release, dmg_name, dmg)
-                apps = top_level_apps(dmg)
+            apps = verify_release_dmg(release, dmg_name, sha, require_app_staple=True)
             if len(apps) != 1:
                 preferred = [item for item in apps if item.lower() in {"ownterm.app", "warp.app"}]
                 if len(preferred) == 1:

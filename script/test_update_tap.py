@@ -193,9 +193,24 @@ class OmegaAppTests(unittest.TestCase):
     def test_cask_follows_the_release_of_the_command(self) -> None:
         sha = "ab" * 32
         release = {"tag_name": "v1.2.3", "assets": [{"name": update_tap.OMEGA_DMG}]}
+        verified: list[tuple[str, str, str | None, bool]] = []
+
+        def fake_verify(
+            _release: dict,
+            asset_name: str,
+            expected_sha: str,
+            expected_app: str | None = None,
+            *,
+            require_app_staple: bool = True,
+        ) -> list[str]:
+            verified.append((asset_name, expected_sha, expected_app, require_app_staple))
+            return [expected_app or "Omega.app"]
+
         with tempfile.TemporaryDirectory() as tmp:
-            saved = update_tap.ROOT
+            saved_root = update_tap.ROOT
+            saved_verify = update_tap.verify_release_dmg
             update_tap.ROOT = Path(tmp)
+            update_tap.verify_release_dmg = fake_verify
             try:
                 self.assertTrue(update_tap.update_omega_app(release, {update_tap.OMEGA_DMG: sha}))
                 self.assertFalse(update_tap.update_omega_app(release, {update_tap.OMEGA_DMG: sha}))
@@ -203,11 +218,107 @@ class OmegaAppTests(unittest.TestCase):
                 text = path.read_text()
                 self.assertEqual(update_tap.declared_version(path), "1.2.3")
             finally:
-                update_tap.ROOT = saved
+                update_tap.ROOT = saved_root
+                update_tap.verify_release_dmg = saved_verify
+        self.assertEqual(verified, [(update_tap.OMEGA_DMG, sha, "Omega.app", False)])
         self.assertIn(f'sha256 "{sha}"', text)
         self.assertIn('releases/download/v#{version}/omega-macos-universal.dmg"', text)
         self.assertIn('app "Omega.app"', text)
         self.assertEqual(update_tap.REPO_OF["omega-app"], "omega")
+
+
+class GatekeeperGuardTests(unittest.TestCase):
+    def test_lux_requires_strict_stapled_gatekeeper_verification(self) -> None:
+        sha = "cd" * 32
+        release = {"tag_name": "v1.8.2", "assets": [{"name": update_tap.LUX_DMG}]}
+        verified: list[tuple[str, str, str | None, bool]] = []
+
+        def fake_verify(
+            _release: dict,
+            asset_name: str,
+            expected_sha: str,
+            expected_app: str | None = None,
+            *,
+            require_app_staple: bool = True,
+        ) -> list[str]:
+            verified.append((asset_name, expected_sha, expected_app, require_app_staple))
+            return [update_tap.LUX_APP]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            saved_root = update_tap.ROOT
+            saved_verify = update_tap.verify_release_dmg
+            update_tap.ROOT = Path(tmp)
+            update_tap.verify_release_dmg = fake_verify
+            try:
+                self.assertTrue(update_tap.update_lux(release, {update_tap.LUX_DMG: sha}))
+                self.assertFalse(update_tap.update_lux(release, {update_tap.LUX_DMG: sha}))
+            finally:
+                update_tap.ROOT = saved_root
+                update_tap.verify_release_dmg = saved_verify
+        self.assertEqual(verified, [(update_tap.LUX_DMG, sha, "Lux.app", True)])
+
+    def test_gatekeeper_rejection_preserves_existing_lux_cask(self) -> None:
+        old_sha = "11" * 32
+        new_sha = "22" * 32
+        release = {"tag_name": "v1.8.3", "assets": [{"name": update_tap.LUX_DMG}]}
+
+        def reject_unsigned(*_args, **_kwargs):
+            raise update_tap.UpdateError("Gatekeeper/notarization check failed: unsigned")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            saved_root = update_tap.ROOT
+            saved_verify = update_tap.verify_release_dmg
+            update_tap.ROOT = Path(tmp)
+            update_tap.verify_release_dmg = reject_unsigned
+            try:
+                lux_path = Path(tmp) / "Casks" / "lux.rb"
+                old_content = update_tap.render_lux("1.8.2", old_sha)
+                update_tap.write_if_changed(lux_path, old_content)
+
+                def work() -> str:
+                    update_tap.update_lux(release, {update_tap.LUX_DMG: new_sha})
+                    return "updated"
+
+                stdout = io.StringIO()
+                stderr = io.StringIO()
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    code = update_tap.execute([("lux", work, [lux_path])])
+
+                self.assertEqual(code, 1)
+                self.assertEqual(lux_path.read_text(), old_content)
+                self.assertIn("Gatekeeper/notarization check failed", stderr.getvalue())
+            finally:
+                update_tap.ROOT = saved_root
+                update_tap.verify_release_dmg = saved_verify
+
+    def test_verify_dmg_gatekeeper_fails_closed_on_non_macos(self) -> None:
+        saved_platform = update_tap.sys.platform
+        update_tap.sys.platform = "linux"
+        try:
+            with self.assertRaises(update_tap.UpdateError) as caught:
+                update_tap.verify_dmg_gatekeeper(Path("lux-macos-universal.dmg"), "Lux.app")
+            self.assertIn("run update_tap.py on macOS", str(caught.exception))
+        finally:
+            update_tap.sys.platform = saved_platform
+
+    def test_workflows_enforce_macos_gatekeeper_before_push(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        update_wf = (root / ".github" / "workflows" / "update.yml").read_text()
+        self.assertIn("runs-on: macos-15", update_wf)
+        self.assertIn("verify_dmg_gatekeeper.py", update_wf)
+        self.assertIn("brew install --cask", update_wf)
+        self.assertLess(
+            update_wf.index("verify_dmg_gatekeeper.py"),
+            update_wf.index("git push origin HEAD:main"),
+        )
+        self.assertLess(
+            update_wf.index("brew install --cask"),
+            update_wf.index("git push origin HEAD:main"),
+        )
+
+        ci_wf = (root / ".github" / "workflows" / "ci.yml").read_text()
+        self.assertIn('verify_dmg_gatekeeper.py --app-path "$app" --require-app-staple', ci_wf)
+        self.assertIn('verify_dmg_gatekeeper.py --app-path "$ownterm_app" --require-app-staple', ci_wf)
 
 
 class DiskImageTests(unittest.TestCase):
