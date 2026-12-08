@@ -196,7 +196,20 @@ def sha256_of(release: dict, name: str, sums: dict[str, str]) -> str:
 
 def download_asset(release: dict, name: str, dest: Path) -> None:
     asset = assets_by_name(release)[name]
-    dest.write_bytes(fetch(asset["browser_download_url"]))
+    url = asset["browser_download_url"]
+    headers = {"User-Agent": USER_AGENT}
+    last_exc: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=180) as response, dest.open("wb") as out:
+                shutil.copyfileobj(response, out, length=1024 * 1024)
+            return
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < 3:
+                print(f"Download attempt {attempt} failed for {name}: {exc}; retrying...", file=sys.stderr)
+    raise UpdateError(f"failed to download {name} after 3 attempts: {last_exc}") from last_exc
 
 
 def ruby_url(repo: str, filename: str, version: str, *, interpolate: bool) -> str:
