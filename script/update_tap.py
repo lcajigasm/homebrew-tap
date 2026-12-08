@@ -512,7 +512,7 @@ def choose_tarball(names: list[str], exact: str, markers: tuple[str, ...]) -> st
     raise UpdateError(f"expected one ownterm tarball like {exact}, found {matches or names}")
 
 
-VERIFY_DMG_SCRIPT = Path(__file__).resolve().parent / "verify_dmg_gatekeeper.sh"
+VERIFY_DMG_SCRIPT = Path(__file__).resolve().parent / "verify_dmg_gatekeeper.py"
 
 
 def verify_dmg_gatekeeper(
@@ -531,7 +531,7 @@ def verify_dmg_gatekeeper(
             f"cannot verify macOS signing, notarization, and Gatekeeper for {dmg.name} "
             f"on {sys.platform}; run update_tap.py on macOS"
         )
-    cmd = ["bash", str(VERIFY_DMG_SCRIPT), "--dmg", str(dmg)]
+    cmd = [sys.executable, str(VERIFY_DMG_SCRIPT), "--dmg", str(dmg)]
     if expected_app:
         cmd.extend(["--app", expected_app])
     cmd.append("--require-app-staple" if require_app_staple else "--allow-online-notarization")

@@ -67,7 +67,6 @@ jobs:
           # after the public API returns 403 or 429.
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          chmod +x script/verify_dmg_gatekeeper.sh
           set +e
           python3 script/update_tap.py
           code=$?
@@ -122,7 +121,7 @@ jobs:
             if [[ "$cask" == "omega-app" ]]; then
               staple_flag="--allow-online-notarization"
             fi
-            ./script/verify_dmg_gatekeeper.sh --app-path "$installed_app" "$staple_flag"
+            PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$installed_app" "$staple_flag"
           done < <(git status --porcelain | awk '{print $NF}')
 
       - name: Commit to main when a verified release changed

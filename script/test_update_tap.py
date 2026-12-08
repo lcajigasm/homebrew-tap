@@ -305,10 +305,10 @@ class GatekeeperGuardTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         update_wf = (root / ".github" / "workflows" / "update.yml").read_text()
         self.assertIn("runs-on: macos-15", update_wf)
-        self.assertIn("verify_dmg_gatekeeper.sh", update_wf)
+        self.assertIn("verify_dmg_gatekeeper.py", update_wf)
         self.assertIn("brew install --cask", update_wf)
         self.assertLess(
-            update_wf.index("verify_dmg_gatekeeper.sh"),
+            update_wf.index("verify_dmg_gatekeeper.py"),
             update_wf.index("git push origin HEAD:main"),
         )
         self.assertLess(
@@ -317,8 +317,8 @@ class GatekeeperGuardTests(unittest.TestCase):
         )
 
         ci_wf = (root / ".github" / "workflows" / "ci.yml").read_text()
-        self.assertIn('verify_dmg_gatekeeper.sh --app-path "$app" --require-app-staple', ci_wf)
-        self.assertIn('verify_dmg_gatekeeper.sh --app-path "$ownterm_app" --require-app-staple', ci_wf)
+        self.assertIn('verify_dmg_gatekeeper.py --app-path "$app" --require-app-staple', ci_wf)
+        self.assertIn('verify_dmg_gatekeeper.py --app-path "$ownterm_app" --require-app-staple', ci_wf)
 
 
 class DiskImageTests(unittest.TestCase):
