@@ -5,8 +5,7 @@ on:
     # GitHub delays schedule events and drops them when the queue is busy.
     # One slot per hour (the old "23 * * * *") left releases unpublished:
     # the 21:23 and 22:23 UTC runs on 2026-11-01 were never created.
-    # These four minutes are the retry. They stay off :00. ubuntu-latest
-    # on this public repository is a free standard runner.
+    # These four minutes are the retry. They stay off :00.
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
@@ -18,18 +17,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
-    name: refresh from public releases
+  check:
+    name: check upstream releases
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      needs_update: ${{ steps.dry.outputs.needs_update }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Disk image listing tool
-        run: sudo apt-get update && sudo apt-get install -y p7zip-full
+      - name: Check whether any release changed
+        id: dry
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 script/update_tap.py --dry-run
+          code=$?
+          if [[ "$code" -eq 0 ]]; then
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
 
-      - name: Regenerate version, url and sha256
+  update:
+    name: verify Gatekeeper and refresh tap
+    needs: check
+    if: needs.check.outputs.needs_update == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_ANALYTICS: 1
+      HOMEBREW_NO_ENV_HINTS: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Regenerate version, url and sha256 (with macOS Gatekeeper verification)
         id: refresh
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -37,15 +67,68 @@ jobs:
           # after the public API returns 403 or 429.
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          chmod +x script/verify_dmg_gatekeeper.sh
           set +e
           python3 script/update_tap.py
           code=$?
           echo "code=${code}" >> "$GITHUB_OUTPUT"
           exit 0
 
-      - name: Commit to main when a release changed
-        # Runs even when another program failed, so the ones that succeeded
-        # still land on main. The next step turns the job red.
+      - name: Verify changed casks via Homebrew install and Gatekeeper before pushing
+        run: |
+          set -euo pipefail
+          changed="$(git status --porcelain)"
+          if [[ -z "$changed" ]]; then
+            echo "No formula or cask changes to verify."
+            exit 0
+          fi
+
+          brew update
+          tap="$(brew --repository)/Library/Taps/lcajigasm/homebrew-tap"
+          mkdir -p "$(dirname "$tap")"
+          rm -rf "$tap"
+          ln -s "$GITHUB_WORKSPACE" "$tap"
+          brew trust lcajigasm/tap
+          brew style --display-cop-names lcajigasm/tap
+
+          while IFS= read -r file; do
+            [[ "$file" == Casks/*.rb && -f "$file" ]] || continue
+            cask="$(basename "$file" .rb)"
+            app_name="$(sed -n 's/^[[:space:]]*app[[:space:]]*"\([^"]*\)".*/\1/p' "$file" | head -n 1)"
+            if [[ -z "$app_name" ]]; then
+              echo "Error: could not determine app bundle name from $file" >&2
+              exit 1
+            fi
+
+            echo "===== Verifying Homebrew Cask install: $cask ($app_name) ====="
+            brew install --cask "lcajigasm/tap/$cask"
+            installed_app=""
+            for candidate in \
+              "/Applications/$app_name" \
+              "$HOME/Applications/$app_name" \
+              "$(brew --prefix)/Caskroom/$cask/"*/"$app_name"
+            do
+              if [[ -d "$candidate" ]]; then
+                installed_app="$candidate"
+                break
+              fi
+            done
+            if [[ -z "$installed_app" ]]; then
+              echo "Error: $app_name was not installed by brew install --cask lcajigasm/tap/$cask" >&2
+              exit 1
+            fi
+
+            staple_flag="--require-app-staple"
+            if [[ "$cask" == "omega-app" ]]; then
+              staple_flag="--allow-online-notarization"
+            fi
+            ./script/verify_dmg_gatekeeper.sh --app-path "$installed_app" "$staple_flag"
+          done < <(git status --porcelain | awk '{print $NF}')
+
+      - name: Commit to main when a verified release changed
+        # Runs only after Gatekeeper and Homebrew install verification pass.
+        # Still commits successful programs if an unrelated program failed,
+        # and the next step turns the job red.
         run: |
           set -euo pipefail
           if [[ -z "$(git status --porcelain)" ]]; then

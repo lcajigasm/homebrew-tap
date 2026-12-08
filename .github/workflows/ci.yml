@@ -170,9 +170,10 @@ jobs:
           fi
           echo "omega-app version: $omega_app_version"
 
-          echo "===== Gatekeeper accepts the three apps ====="
-          # Signed with a Developer ID and notarized: an unsigned or
-          # rejected release fails here instead of reaching users.
-          for bundle in "$ownterm_app" "$app" "$omega_app"; do
-            spctl --assess --type execute -vv "$bundle"
-          done
+          echo "===== Gatekeeper, Developer ID signing, and notarization checks ====="
+          # Signed with a Developer ID and notarized: an unsigned, unstapled,
+          # or Gatekeeper-rejected release fails here instead of reaching users.
+          chmod +x script/verify_dmg_gatekeeper.sh
+          ./script/verify_dmg_gatekeeper.sh --app-path "$ownterm_app" --require-app-staple
+          ./script/verify_dmg_gatekeeper.sh --app-path "$app" --require-app-staple
+          ./script/verify_dmg_gatekeeper.sh --app-path "$omega_app" --allow-online-notarization
