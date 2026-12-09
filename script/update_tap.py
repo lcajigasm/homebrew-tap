@@ -358,7 +358,7 @@ cask "omega-app" do
 
   {ruby_url("omega", OMEGA_DMG, version, interpolate=True)}
   name "omega"
-  desc "AI-driven maintenance: updates like topgrade, cleans like Mole, in a window"
+  desc "AI-driven maintenance (native macOS app): updates like topgrade, cleans like Mole"
   homepage "https://github.com/lcajigasm/omega"
 
   {cask_livecheck(OMEGA_DMG)}
@@ -371,6 +371,9 @@ cask "omega-app" do
   # command too (brew install lcajigasm/tap/omega), which shares them.
 
   caveats <<~EOS
+    Omega.app is the native SwiftUI desktop app. On Linux and Windows, use the
+    classic omega-gui archives from the same GitHub release.
+
     The app and the omega command share their configuration and API keys.
     The command is a separate formula:
 
@@ -614,8 +617,8 @@ def update_omega(release: dict, sums: dict[str, str]) -> bool:
 
 
 def update_omega_app(release: dict, sums: dict[str, str]) -> bool:
-    """The desktop app's cask. Verifies Developer ID signing, DMG notarization,
-    and Gatekeeper acceptance whenever a new release arrives."""
+    """The native macOS desktop app cask. Verifies Developer ID signing, DMG
+    notarization, and Gatekeeper acceptance whenever a new release arrives."""
     version = version_of(release)
     sha = sha256_of(release, OMEGA_DMG, sums)
     path = ROOT / "Casks" / "omega-app.rb"

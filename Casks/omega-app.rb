@@ -6,7 +6,7 @@ cask "omega-app" do
 
   url "https://github.com/lcajigasm/omega/releases/download/v#{version}/omega-macos-universal.dmg"
   name "omega"
-  desc "AI-driven maintenance: updates like topgrade, cleans like Mole, in a window"
+  desc "AI-driven maintenance (native macOS app): updates like topgrade, cleans like Mole"
   homepage "https://github.com/lcajigasm/omega"
 
   livecheck do
@@ -34,6 +34,9 @@ cask "omega-app" do
   # command too (brew install lcajigasm/tap/omega), which shares them.
 
   caveats <<~EOS
+    Omega.app is the native SwiftUI desktop app. On Linux and Windows, use the
+    classic omega-gui archives from the same GitHub release.
+
     The app and the omega command share their configuration and API keys.
     The command is a separate formula:
 

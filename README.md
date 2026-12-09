@@ -26,7 +26,7 @@ brew install --cask lcajigasm/tap/lux
 | Name | Kind | Source |
 | --- | --- | --- |
 | `omega` | formula | `omega_<version>_{darwin,linux}_{arm64,amd64}.tar.gz` |
-| `omega-app` | cask | `omega-macos-universal.dmg` (`Omega.app`, the desktop app of omega) |
+| `omega-app` | cask | `omega-macos-universal.dmg` (native SwiftUI `Omega.app`; Linux/Windows use classic `omega-gui` archives from the same release) |
 | `ownterm` | cask | `ownterm-macos-universal.dmg` (`OwnTerm.app`) |
 | `lux` | cask | `lux-macos-universal.dmg` (`Lux.app`) |
 
@@ -56,7 +56,7 @@ If a release has no disk image, `script/update_tap.py` deletes the cask and writ
 
 [`.github/workflows/update.yml`](.github/workflows/update.yml) asks GitHub to run four times an hour (`7,22,37,52 * * * *`) and can be started with `workflow_dispatch`. GitHub does not deliver that schedule. The workflow stays `active` on `main`, and from 23:52 UTC on 2026-11-01 through 02:30 UTC on 2026-11-02 the Actions API shows no `schedule` run at all. A dropped schedule creates no run, and no change in this repository can force the delivery. The reliable trigger is a `repository_dispatch` from the lux, ownterm or omega release workflow. That call needs a personal access token or a GitHub App key stored in the repository that publishes the release. Its `GITHUB_TOKEN` cannot dispatch this repository, and this tap does not store that secret. Until that exists, a person can start the workflow with `workflow_dispatch`. The workflow reads the public releases API of the three repositories (no personal access token and no repository secrets). For each new release it rewrites the version, URL and sha256. Checksums come from that release's `SHA256SUMS`, or from a download when an asset is missing there. When `SHA256SUMS` and the asset digest disagree, the update fails.
 
-omega is two packages from one repository: the formula `omega` from the archives and the cask `omega-app` from `omega-macos-universal.dmg` on the same release. Both are written here by the updater, so an omega release needs no pull request on this tap.
+omega is two packages from one repository: the formula `omega` from the archives and the cask `omega-app` from `omega-macos-universal.dmg` (native SwiftUI `Omega.app`) on the same release. Linux and Windows desktop builds are the classic `omega-gui` archives on that release, not Homebrew packages. Both Homebrew packages are written here by the updater, so an omega release needs no pull request on this tap.
 
 Each program follows its latest published release (`/releases/latest`), not the newest git tag. Drafts and prereleases are skipped. A tag that has no release yet is ignored. Lux, ownterm and omega are updated independently: if one fails, the others are still rewritten and committed, and the job ends in failure. The log summary names the program and the reason. `brew audit` livecheck for a cask uses Homebrew's authenticated GitHub releases list and follows the newest release that contains its asset. The workflow commits to `main` with this repository's `GITHUB_TOKEN` (`permissions: contents: write`) only when a file changed. An unchanged tap produces no commit.
 
