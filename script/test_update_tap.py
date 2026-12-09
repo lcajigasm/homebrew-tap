@@ -341,6 +341,15 @@ class DiskImageTests(unittest.TestCase):
         self.assertEqual(update_tap.app_names_from_7z(ownterm), ["OwnTerm.app"])
 
 
+class LuxCaskTests(unittest.TestCase):
+    def test_lux_cask_puts_the_bundle_cli_on_path(self) -> None:
+        cask = update_tap.render_lux("1.8.4", "ab" * 32)
+        self.assertIn(
+            'binary "#{appdir}/Lux.app/Contents/SharedSupport/bin/lux", target: "lux"',
+            cask,
+        )
+
+
 class ScheduleTests(unittest.TestCase):
     def test_schedule_retries_within_fifteen_minutes(self) -> None:
         workflow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "update.yml"
