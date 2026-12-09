@@ -141,6 +141,16 @@ jobs:
             exit 1
           fi
           echo "lux version: $lux_version"
+          # The cask must put the bundle CLI on PATH (binary … target: "lux").
+          if ! command -v lux >/dev/null; then
+            echo "lux is not on PATH after brew install --cask lux" >&2
+            exit 1
+          fi
+          linked="$(command -v lux)"
+          echo "lux on PATH: $linked"
+          test -x "$linked"
+          cli_help="$(lux --help 2>&1 | head -n 1 || true)"
+          echo "lux --help: $cli_help"
 
           echo "===== brew install --cask omega-app ====="
           brew install --cask lcajigasm/tap/omega-app
