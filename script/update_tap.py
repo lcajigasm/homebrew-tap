@@ -634,7 +634,7 @@ def update_omega_app(release: dict, sums: dict[str, str]) -> bool:
             OMEGA_DMG,
             sha,
             expected_app="Omega.app",
-            require_app_staple=False,
+            require_app_staple=True,
         )
     return write_if_changed(path, render_omega_app(version, sha))
 
