@@ -358,7 +358,7 @@ cask "omega-app" do
 
   {ruby_url("omega", OMEGA_DMG, version, interpolate=True)}
   name "omega"
-  desc "AI-driven maintenance (native macOS app): updates like topgrade, cleans like Mole"
+  desc "AI-driven maintenance: updates like topgrade, cleans like Mole, in a window"
   homepage "https://github.com/lcajigasm/omega"
 
   {cask_livecheck(OMEGA_DMG)}

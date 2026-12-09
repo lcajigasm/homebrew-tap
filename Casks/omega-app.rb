@@ -1,12 +1,12 @@
 # The desktop app, for macOS. This file is written by script/update_tap.py
 # from omega's latest release: its version and the sha256 of the disk image.
 cask "omega-app" do
-  version "0.44.0"
-  sha256 "ded2711af12d7aa2b7644d178b980fd3ac5dffb4e656ec112a332790a1bc19f1"
+  version "0.45.0"
+  sha256 "d11d3ac003e4e4134a4b5a738820cec2c8ff89dcfec1988bd22aa73e5a54a448"
 
   url "https://github.com/lcajigasm/omega/releases/download/v#{version}/omega-macos-universal.dmg"
   name "omega"
-  desc "AI-driven maintenance (native macOS app): updates like topgrade, cleans like Mole"
+  desc "AI-driven maintenance: updates like topgrade, cleans like Mole, in a window"
   homepage "https://github.com/lcajigasm/omega"
 
   livecheck do
