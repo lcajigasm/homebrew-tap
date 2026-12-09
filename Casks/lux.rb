@@ -28,6 +28,8 @@ cask "lux" do
 
   # Bundle id dev.lux.editor. Settings live in ~/.config/lux (settings.json).
   app "Lux.app"
+  # Puts `lux` on PATH. The bundle CLI opens the running editor or starts Lux.app.
+  binary "#{appdir}/Lux.app/Contents/SharedSupport/bin/lux", target: "lux"
 
   zap trash: [
     "~/.config/lux",

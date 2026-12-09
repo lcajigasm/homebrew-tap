@@ -340,6 +340,8 @@ def render_lux(version: str, sha: str) -> str:
 
   # Bundle id dev.lux.editor. Settings live in ~/.config/lux (settings.json).
   app "{LUX_APP}"
+  # Puts `lux` on PATH. The bundle CLI opens the running editor or starts Lux.app.
+  binary "#{{appdir}}/{LUX_APP}/Contents/SharedSupport/bin/lux", target: "lux"
 
   zap trash: [
     "~/.config/lux",

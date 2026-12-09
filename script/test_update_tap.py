@@ -220,7 +220,7 @@ class OmegaAppTests(unittest.TestCase):
             finally:
                 update_tap.ROOT = saved_root
                 update_tap.verify_release_dmg = saved_verify
-        self.assertEqual(verified, [(update_tap.OMEGA_DMG, sha, "Omega.app", False)])
+        self.assertEqual(verified, [(update_tap.OMEGA_DMG, sha, "Omega.app", True)])
         self.assertIn(f'sha256 "{sha}"', text)
         self.assertIn('releases/download/v#{version}/omega-macos-universal.dmg"', text)
         self.assertIn('app "Omega.app"', text)
@@ -339,6 +339,45 @@ class DiskImageTests(unittest.TestCase):
         )
         self.assertEqual(update_tap.app_names_from_7z(lux), ["Lux.app"])
         self.assertEqual(update_tap.app_names_from_7z(ownterm), ["OwnTerm.app"])
+
+
+class LuxCaskTests(unittest.TestCase):
+    def test_lux_cask_puts_the_bundle_cli_on_path(self) -> None:
+        cask = update_tap.render_lux("1.8.4", "ab" * 32)
+        self.assertIn(
+            'binary "#{appdir}/Lux.app/Contents/SharedSupport/bin/lux", target: "lux"',
+            cask,
+        )
+
+    def test_same_version_rewrite_still_puts_cli_on_path(self) -> None:
+        sha = "ab" * 32
+        release = {"tag_name": "v1.8.4", "assets": [{"name": update_tap.LUX_DMG}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Casks").mkdir()
+            # Old cask without the binary stanza.
+            old = update_tap.render_lux("1.8.4", sha).replace(
+                '  # Puts `lux` on PATH. The bundle CLI opens the running editor or starts Lux.app.\n'
+                '  binary "#{appdir}/Lux.app/Contents/SharedSupport/bin/lux", target: "lux"\n',
+                "",
+            )
+            (root / "Casks" / "lux.rb").write_text(old)
+            saved_root = update_tap.ROOT
+            saved_verify = update_tap.verify_release_dmg
+            update_tap.ROOT = root
+            update_tap.verify_release_dmg = lambda *a, **k: (_ for _ in ()).throw(
+                AssertionError("same version must not re-verify the DMG")
+            )
+            try:
+                self.assertTrue(update_tap.update_lux(release, {update_tap.LUX_DMG: sha}))
+                text = (root / "Casks" / "lux.rb").read_text()
+            finally:
+                update_tap.ROOT = saved_root
+                update_tap.verify_release_dmg = saved_verify
+        self.assertIn(
+            'binary "#{appdir}/Lux.app/Contents/SharedSupport/bin/lux", target: "lux"',
+            text,
+        )
 
 
 class ScheduleTests(unittest.TestCase):
