@@ -1,6 +1,6 @@
 cask "ownterm" do
-  version "0.13.0"
-  sha256 "62a734f4c46fc5d0b403ceec2f2542214b83342a681e7e4c1bc5a492344c5e2f"
+  version "0.13.1"
+  sha256 "56b61a1a8f6b7573e06b6afb9f0277ae0d888cfbf65fd1d8dd2368d6b39621c2"
 
   url "https://github.com/lcajigasm/ownterm/releases/download/v#{version}/ownterm-macos-universal.dmg"
   name "OwnTerm"
