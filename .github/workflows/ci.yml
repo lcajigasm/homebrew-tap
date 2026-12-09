@@ -162,7 +162,8 @@ jobs:
           fi
           echo "Omega.app: $omega_app"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$omega_app/Contents/Info.plist"
-          test -x "$omega_app/Contents/MacOS/omega-gui"
+          test -x "$omega_app/Contents/MacOS/OmegaApp"
+          test -x "$omega_app/Contents/MacOS/omega-gui-bridge"
           omega_app_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$omega_app/Contents/Info.plist")"
           if [[ "$omega_app_version" != "$(brew info --cask --json=v2 lcajigasm/tap/omega-app | python3 -c 'import json,sys; print(json.load(sys.stdin)["casks"][0]["version"])')" ]]; then
             echo "Omega.app is $omega_app_version, not the cask's version" >&2
@@ -175,4 +176,4 @@ jobs:
           # or Gatekeeper-rejected release fails here instead of reaching users.
           PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$ownterm_app" --require-app-staple
           PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$app" --require-app-staple
-          PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$omega_app" --allow-online-notarization
+          PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$omega_app" --require-app-staple
