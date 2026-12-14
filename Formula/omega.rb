@@ -5,25 +5,25 @@ class Omega < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/lcajigasm/omega/releases/download/v0.48.0/omega_0.48.0_darwin_arm64.tar.gz"
-      sha256 "67abb492b72667a816c36852f30c7e7370560385a15f92c678e07004f1b62bb6"
+      url "https://github.com/lcajigasm/omega/releases/download/v0.49.0/omega_0.49.0_darwin_arm64.tar.gz"
+      sha256 "fe7f6d5b160237e2986f652e067ee6955600a3b6f8cc85ee644bb1df31ead461"
     end
 
     on_intel do
-      url "https://github.com/lcajigasm/omega/releases/download/v0.48.0/omega_0.48.0_darwin_amd64.tar.gz"
-      sha256 "533918bac9a29f4bc645473af6b9e5d336ca18894d15a199022f5ae65ba9cc45"
+      url "https://github.com/lcajigasm/omega/releases/download/v0.49.0/omega_0.49.0_darwin_amd64.tar.gz"
+      sha256 "3dea1ef99779aed152c8033fbfc323e78ddb17646d82e85cd56ab9afe3e945fa"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/lcajigasm/omega/releases/download/v0.48.0/omega_0.48.0_linux_arm64.tar.gz"
-      sha256 "4cecc196f5415fb373158ff185a7435ad14840acebf02626e1cda17681ef4a68"
+      url "https://github.com/lcajigasm/omega/releases/download/v0.49.0/omega_0.49.0_linux_arm64.tar.gz"
+      sha256 "97bb81dbbc411bf7ba9a79a5de8d1ce7b158393c0fb0e404c10b3dc0ee89e898"
     end
 
     on_intel do
-      url "https://github.com/lcajigasm/omega/releases/download/v0.48.0/omega_0.48.0_linux_amd64.tar.gz"
-      sha256 "68b5b545b8c820514b0bfbc5d291a5cbd67511fe7762da668961fc1741f6290e"
+      url "https://github.com/lcajigasm/omega/releases/download/v0.49.0/omega_0.49.0_linux_amd64.tar.gz"
+      sha256 "b03566db8d43eb37bac5993fa4cbfe78a9a54115a10668a44f4c97a28852e45d"
     end
   end
 
