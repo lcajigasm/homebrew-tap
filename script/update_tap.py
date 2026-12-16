@@ -66,9 +66,15 @@ OWNTERM_DMG_PREFERENCE = (
 LUX_DMG = "lux-macos-universal.dmg"
 LUX_APP = "Lux.app"
 OMEGA_DMG = "omega-macos-universal.dmg"
-# Programs packaged from another program's repository: the omega desktop app
-# ships on omega's releases, as a disk image next to the command's archives.
-REPO_OF = {"omega-app": "omega"}
+OWNCALENDAR_APP = "OwnCalendar.app"
+# Programs whose repository is not named like the package: the omega desktop
+# app ships on omega's releases, as a disk image next to the command's
+# archives, and the owncalendar cask comes from lcajigasm/ownCalendar.
+REPO_OF = {"omega-app": "omega", "owncalendar": "ownCalendar"}
+
+
+def owncalendar_dmg(version: str) -> str:
+    return f"ownCalendar-{version}-universal.dmg"
 
 
 class UpdateError(RuntimeError):
@@ -385,6 +391,51 @@ end
 """
 
 
+def render_owncalendar(version: str, sha: str) -> str:
+    dmg = owncalendar_dmg(version)
+    return f"""cask "owncalendar" do
+  version "{version}"
+  sha256 "{sha}"
+
+  {ruby_url("ownCalendar", dmg, version, interpolate=True)}
+  name "ownCalendar"
+  desc "Local calendar and tasks with your own sync and booking services"
+  homepage "https://lcajigasm.github.io/ownCalendar/"
+
+  # The disk image is named after the version, so each release is checked
+  # for its own asset.
+  livecheck do
+    url :url
+    strategy :github_releases do |json, regex|
+      json.map do |release|
+        next if release["draft"] || release["prerelease"]
+
+        match = release["tag_name"]&.match(regex)
+        next unless match
+
+        assets = release.fetch("assets", []).map {{ |asset| asset["name"] }}
+        next unless assets.include?("ownCalendar-#{{match[1]}}-universal.dmg")
+
+        match[1]
+      end
+    end
+  end
+
+  depends_on macos: :sonoma
+
+  # Bundle id dev.owncalendar.mac, with the Widgets and Share extensions.
+  app "{OWNCALENDAR_APP}"
+
+  zap trash: [
+    "~/Library/Containers/dev.owncalendar.mac",
+    "~/Library/Containers/dev.owncalendar.mac.Share",
+    "~/Library/Containers/dev.owncalendar.mac.Widgets",
+    "~/Library/Group Containers/group.dev.owncalendar.mac",
+  ]
+end
+"""
+
+
 def render_omega(version: str, shas: dict[str, str]) -> str:
     def block(os_name: str, arch: str, goarch: str) -> str:
         filename = f"omega_{version}_{os_name}_{goarch}.tar.gz"
@@ -641,6 +692,19 @@ def update_omega_app(release: dict, sums: dict[str, str]) -> bool:
     return write_if_changed(path, render_omega_app(version, sha))
 
 
+def update_owncalendar(release: dict, sums: dict[str, str]) -> bool:
+    """The ownCalendar cask. Its disk image is named after the version."""
+    version = version_of(release)
+    dmg = owncalendar_dmg(version)
+    sha = sha256_of(release, dmg, sums)
+    path = ROOT / "Casks" / "owncalendar.rb"
+    current = path.read_text() if path.is_file() else ""
+    same = cask_field(current, "version") == version and cask_field(current, "sha256") == sha
+    if not same:
+        verify_release_dmg(release, dmg, sha, expected_app=OWNCALENDAR_APP, require_app_staple=True)
+    return write_if_changed(path, render_owncalendar(version, sha))
+
+
 def ownterm_cask_is_current(version: str, sha: str, filename: str) -> str | None:
     path = ROOT / "Casks" / "ownterm.rb"
     if not path.is_file():
@@ -726,6 +790,8 @@ def packaged_path(repo: str) -> Path:
         return ROOT / "Formula" / "omega.rb"
     if repo == "omega-app":
         return ROOT / "Casks" / "omega-app.rb"
+    if repo == "owncalendar":
+        return ROOT / "Casks" / "owncalendar.rb"
     if repo == "ownterm":
         return ownterm_path()
     raise UpdateError(f"unknown program {repo}")
@@ -822,6 +888,7 @@ def main(argv: list[str] | None = None) -> int:
         ("ownterm", update_ownterm),
         ("omega", update_omega),
         ("omega-app", update_omega_app),
+        ("owncalendar", update_owncalendar),
     )
     if dry_run:
         jobs = [(repo, (lambda repo=repo: dry_work(repo)), []) for repo, _updater in programs]

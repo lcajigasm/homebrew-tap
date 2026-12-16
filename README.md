@@ -1,6 +1,6 @@
 # homebrew-tap
 
-Homebrew tap for [lux](https://github.com/lcajigasm/lux), [ownterm](https://github.com/lcajigasm/ownterm) and [omega](https://github.com/lcajigasm/omega).
+Homebrew tap for [lux](https://github.com/lcajigasm/lux), [ownterm](https://github.com/lcajigasm/ownterm), [omega](https://github.com/lcajigasm/omega) and [ownCalendar](https://github.com/lcajigasm/ownCalendar).
 
 ```bash
 brew tap lcajigasm/tap
@@ -19,6 +19,7 @@ brew install lcajigasm/tap/omega
 brew install --cask lcajigasm/tap/omega-app
 brew install --cask lcajigasm/tap/ownterm
 brew install --cask lcajigasm/tap/lux
+brew install --cask lcajigasm/tap/owncalendar
 ```
 
 ## What is in the tap
@@ -29,12 +30,13 @@ brew install --cask lcajigasm/tap/lux
 | `omega-app` | cask | `omega-macos-universal.dmg` (native SwiftUI `Omega.app`; Linux/Windows use classic `omega-gui` archives from the same release) |
 | `ownterm` | cask | `ownterm-macos-universal.dmg` (`OwnTerm.app`) |
 | `lux` | cask | `lux-macos-universal.dmg` (`Lux.app`) |
+| `owncalendar` | cask | `ownCalendar-<version>-universal.dmg` (`OwnCalendar.app`) |
 
 `lcajigasm/homebrew-omega` is an older tap and still points at omega 0.5.0. It is not updated from this repository. Install omega from `lcajigasm/tap`.
 
 ## Signed apps
 
-`Lux.app`, `OwnTerm.app` and `Omega.app` are signed with a Developer ID and notarized by Apple, so macOS opens them after `brew install --cask` with nothing else to do. CI installs each cask and fails when Gatekeeper does not accept the app.
+`Lux.app`, `OwnTerm.app`, `Omega.app` and `OwnCalendar.app` are signed with a Developer ID and notarized by Apple, so macOS opens them after `brew install --cask` with nothing else to do. CI installs each cask and fails when Gatekeeper does not accept the app.
 
 ## lux
 
@@ -51,6 +53,10 @@ brew install --cask lcajigasm/tap/ownterm
 ```
 
 If a release has no disk image, `script/update_tap.py` deletes the cask and writes `Formula/ownterm.rb` from the macOS tarballs. When a disk image is present, the asset is chosen in this order: `ownterm-macos-universal.dmg`, `OwnTerm.dmg`, `ownterm.dmg`, otherwise the only `*.dmg`. Several disk images and none of those three names make the ownterm update fail instead of guessing. That failure does not block lux or omega.
+
+## owncalendar
+
+`OwnCalendar.app` inside `ownCalendar-<version>-universal.dmg` is a universal binary and needs macOS 14 or later. Its disk image is named after the version, so the updater looks for the asset of each release. The app keeps its data in its sandbox containers and the `group.dev.owncalendar.mac` App Group. `brew uninstall --zap --cask owncalendar` removes them.
 
 ## Updates
 
