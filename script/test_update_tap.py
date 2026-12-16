@@ -148,7 +148,7 @@ class DryRunTests(unittest.TestCase):
     def setUp(self) -> None:
         self.saved = {
             name: getattr(update_tap, name)
-            for name in ("latest_release", "update_lux", "update_ownterm", "update_omega", "update_omega_app", "declared_version", "packaged_path")
+            for name in ("latest_release", "update_lux", "update_ownterm", "update_omega", "update_omega_app", "update_owncalendar", "declared_version", "packaged_path")
         }
 
     def tearDown(self) -> None:

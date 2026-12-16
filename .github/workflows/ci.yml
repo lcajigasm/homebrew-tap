@@ -63,7 +63,7 @@ jobs:
           brew style --display-cop-names lcajigasm/tap
           brew audit --online --tap lcajigasm/tap
 
-      - name: brew install omega, ownterm, lux and omega-app
+      - name: brew install omega, ownterm, lux, omega-app and owncalendar
         run: |
           set -euo pipefail
           brew install lcajigasm/tap/omega
@@ -181,9 +181,28 @@ jobs:
           fi
           echo "omega-app version: $omega_app_version"
 
+          echo "===== brew install --cask owncalendar ====="
+          brew install --cask lcajigasm/tap/owncalendar
+          owncalendar_app=""
+          for candidate in /Applications/OwnCalendar.app "$HOME/Applications/OwnCalendar.app"; do
+            if [[ -d "$candidate" ]]; then
+              owncalendar_app="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$owncalendar_app" ]]; then
+            echo "OwnCalendar.app was not installed" >&2
+            exit 1
+          fi
+          echo "OwnCalendar.app: $owncalendar_app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$owncalendar_app/Contents/Info.plist")" = dev.owncalendar.mac
+          test -d "$owncalendar_app/Contents/PlugIns/Widgets.appex"
+          test -d "$owncalendar_app/Contents/PlugIns/Share.appex"
+
           echo "===== Gatekeeper, Developer ID signing, and notarization checks ====="
           # Signed with a Developer ID and notarized: an unsigned, unstapled,
           # or Gatekeeper-rejected release fails here instead of reaching users.
           PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$ownterm_app" --require-app-staple
           PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$app" --require-app-staple
           PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$omega_app" --require-app-staple
+          PYTHONDONTWRITEBYTECODE=1 python3 script/verify_dmg_gatekeeper.py --app-path "$owncalendar_app" --require-app-staple
