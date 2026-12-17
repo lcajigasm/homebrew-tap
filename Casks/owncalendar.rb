@@ -1,6 +1,6 @@
 cask "owncalendar" do
-  version "0.3.0"
-  sha256 "d7e80631ea0105210bf03eb00c964a829938df1228999f2ad42e058304dd7945"
+  version "0.3.1"
+  sha256 "383503f73d7e632b71cc4327375fd2da7d76a2f34c63ff59d2da66e2654e2865"
 
   url "https://github.com/lcajigasm/ownCalendar/releases/download/v#{version}/ownCalendar-#{version}-universal.dmg"
   name "ownCalendar"
