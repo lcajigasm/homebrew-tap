@@ -1,8 +1,8 @@
 # The desktop app, for macOS. This file is written by script/update_tap.py
 # from omega's latest release: its version and the sha256 of the disk image.
 cask "omega-app" do
-  version "0.50.0"
-  sha256 "3caa0545012d4c24d81584cb424e5f5222dc21c3c1a0e86a256a65fcb6ce2383"
+  version "0.51.0"
+  sha256 "38609fd400d7ccbf35a2c1fee0d94662d5b43dda152c203affbd10f509b5a788"
 
   url "https://github.com/lcajigasm/omega/releases/download/v#{version}/omega-macos-universal.dmg"
   name "omega"
